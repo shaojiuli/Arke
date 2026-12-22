@@ -123,9 +123,36 @@ pub fn portable_dir() -> Option<&'static Path> {
         .as_deref()
 }
 
-/// Whether this copy of Arke keeps its files next to its exe.
+/// Local storage and Windows integration are independent for the Notes build.
+/// Explicit portable markers always win, including on removable copies.
 pub fn is_portable() -> bool {
-    portable_dir().is_some()
+    static RESTRICTED: OnceLock<bool> = OnceLock::new();
+    *RESTRICTED.get_or_init(|| portable_dir().is_some_and(restrict_integration))
+}
+
+fn restrict_integration(data: &Path) -> bool {
+    !cfg!(windows)
+        || !data.join("windows-integration.enabled").is_file()
+        || data
+            .parent()
+            .is_none_or(|parent| PORTABLE_MARKERS.iter().any(|m| parent.join(m).is_file()))
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn notes_integration_keeps_local_data() {
+    let home = tempfile::tempdir().unwrap();
+    let dir = home.path();
+    let data = dir.join("data");
+    std::fs::create_dir(&data).unwrap();
+    assert!(restrict_integration(&data));
+    std::fs::write(data.join("windows-integration.enabled"), "").unwrap();
+    assert!(!restrict_integration(&data));
+    assert_eq!(detect_portable(dir).as_ref(), Some(&data));
+    assert_eq!(roaming_dir_in(Some(&data)), Some(data.clone()));
+    assert_eq!(local_dir_in(Some(&data)), Some(data.clone()));
+    std::fs::write(dir.join("portable.txt"), "").unwrap();
+    assert!(restrict_integration(&data));
 }
 
 /// `exe_dir\data` when `exe_dir` has a `data` folder or a `portable` marker file.
