@@ -347,10 +347,10 @@ fn double_clicking_a_divider_fits_the_column(cx: &mut TestAppContext) {
     };
     double_click(&view, cx, Col::Name);
     // The test text system draws every character 0.6 em wide: the icon and its gap, the long
-    // name at 14 px and a little air.
+    // name at 12 px and a little air.
     let chars = f32::from(u16::try_from(long.len()).unwrap());
     let want =
-        (crate::theme::icon() + crate::theme::s_12() + px(chars * 14. * 0.6) + px(4.)).ceil();
+        (crate::theme::icon() + crate::theme::s_12() + px(chars * 12. * 0.6) + px(4.)).ceil();
     let name = columns(&view, cx)[0].2;
     assert_eq!(name, want);
     let saved = f32::from(want) as u16;
@@ -382,7 +382,7 @@ fn fitting_all_columns_at_once(cx: &mut TestAppContext) {
     cx.run_until_parked();
     let chars = f32::from(u16::try_from(long.len()).unwrap());
     let want =
-        (crate::theme::icon() + crate::theme::s_12() + px(chars * 14. * 0.6) + px(4.)).ceil();
+        (crate::theme::icon() + crate::theme::s_12() + px(chars * 12. * 0.6) + px(4.)).ceil();
     let all = columns(&view, cx);
     assert_eq!(all[0].2, want, "Name fits its longest name");
     assert_eq!(saved_width(cx, Col::Name), Some(f32::from(want) as u16));
@@ -1243,4 +1243,34 @@ fn widening_a_column_past_the_pane_scrolls_the_columns(cx: &mut TestAppContext) 
         "header after fitting again, list at {:?}",
         scroll_x(cx)
     );
+}
+
+#[gpui::test]
+fn folder_notes_edit_in_details(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\notes", vec![dir("project")]);
+    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\notes");
+    wait_until(cx, &view, "load", loaded(r"C:\notes"));
+    change_settings(cx, |st| st.show_note = true);
+    let read = |cx: &mut VisualTestContext| view.update(cx, |v, _| {
+        let entries = v.view().unwrap();
+        v.note_text(&entries[0])
+    });
+    click_drawn(cx, "folder-note-cell");
+    cx.simulate_input("中文备注");
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert_eq!(read(cx), "中文备注");
+    past_double_click_time(cx);
+    click_drawn(cx, "folder-note-cell");
+    cx.simulate_keystrokes("ctrl-a");
+    cx.simulate_input("取消修改");
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    assert_eq!(read(cx), "中文备注");
+    past_double_click_time(cx);
+    click_drawn(cx, "folder-note-cell");
+    cx.simulate_keystrokes("ctrl-a backspace enter");
+    cx.run_until_parked();
+    assert_eq!(read(cx), "");
 }

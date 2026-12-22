@@ -324,6 +324,7 @@ impl Explorer {
             .flex()
             .flex_none()
             .h(theme::h_header())
+            .font_family(list_family())
             // Clipped where the rows are, at the list's left edge and 8 px short of its right one,
             // so the columns slide into the inset together with the rows; they start at the
             // inset when not scrolled.
@@ -405,7 +406,7 @@ impl Explorer {
             .items_center()
             .gap(theme::s_4())
             .when(active.is_some(), |d| {
-                d.text_color(theme::text()).font_weight(theme::FW_STRONG)
+                d.text_color(theme::text()).font_weight(gpui::FontWeight::NORMAL)
             })
             .child(div().min_w_0().truncate().child(label))
             .children(active.map(|s| {
@@ -469,7 +470,7 @@ impl Explorer {
             .items_center()
             .gap(theme::s_4())
             .when(key.is_some(), |d| d.text_color(theme::text()))
-            .when(primary, |d| d.font_weight(theme::FW_STRONG))
+            .when(primary, |d| d.font_weight(gpui::FontWeight::NORMAL))
             .child(div().min_w_0().truncate().child(label.clone()))
             .children(arrow)
             .children(place)
@@ -614,7 +615,7 @@ impl Explorer {
     /// The width `col` needs for its header and the rows on screen (`None` without rows).
     fn content_width(&self, col: Col, window: &Window) -> Option<Pixels> {
         let measure = |text: &str, size: Pixels, weight: gpui::FontWeight| {
-            text_width(window, text, size, weight)
+            list_text_width(window, text, size, weight)
         };
         let text_w = |text: &str, size: Pixels| measure(text, size, gpui::FontWeight::NORMAL);
         let widths = if self.search.mode {
@@ -627,7 +628,7 @@ impl Explorer {
         }
         // The header: its label (semibold, as the primary sort key draws it) with room for the
         // sort arrow and the key's place.
-        let mut header = measure(&col.label(), theme::fs_12(), theme::FW_STRONG)
+        let mut header = measure(&col.label(), theme::fs_12(), gpui::FontWeight::NORMAL)
             + (theme::s_4() + theme::icon_sm()) * 2.;
         if col == Col::Name {
             header += self.name_lead(self.tree_active().then_some(0));
@@ -701,7 +702,7 @@ impl Explorer {
         text_w: &dyn Fn(&str, Pixels) -> Pixels,
     ) -> Pixels {
         match col {
-            Col::Name => text_w(&self.shown_name_of(entry), theme::fs_14()),
+            Col::Name => text_w(&self.shown_name_of(entry), theme::fs_12()),
             Col::Modified | Col::Created => {
                 let time = if col == Col::Modified {
                     entry.modified
@@ -715,21 +716,22 @@ impl Explorer {
             }
             Col::Size => {
                 let text = super::view::cells::size_text(entry, self.folder_size(&entry.name)).0;
-                text_w(&text, theme::fs_14())
+                text_w(&text, theme::fs_12())
             }
             Col::Type => text_w(&arke_core::format::type_label(entry), theme::fs_12()),
             Col::Extension => text_w(&shown_extension(entry), theme::fs_12()),
             // Permissions are always nine letters, in the monospace font: the column's own width.
             Col::Attributes if entry.mode != 0 => theme::col_permissions(),
             Col::Attributes => text_w(entry.attributes_shown(), theme::fs_12()),
+            Col::Note => text_w(&self.note_text(entry), theme::fs_12()),
             Col::LinkTarget => match self.details.link_targets.targets.get(&entry.name) {
                 Some(LinkState::Known(target)) => text_w(target, theme::fs_12()),
                 _ => px(0.),
             },
             Col::Dimensions => text_w(&self.dimensions_text(entry), theme::fs_12()),
             Col::Length => text_w(&self.length_text(entry), theme::fs_12()),
-            Col::Packed => text_w(&self.packed_text(entry), theme::fs_14()),
-            Col::Ratio => text_w(&self.ratio_text(entry), theme::fs_14()),
+            Col::Packed => text_w(&self.packed_text(entry), theme::fs_12()),
+            Col::Ratio => text_w(&self.ratio_text(entry), theme::fs_12()),
             // Only search results have it.
             Col::Location => px(0.),
         }
@@ -763,7 +765,7 @@ impl Explorer {
                 ),
                 Col::Size => text_w(
                     &super::view::cells::size_text(entry, self.hit_size(hit)).0,
-                    theme::fs_14(),
+                    theme::fs_12(),
                 ),
                 _ => px(0.),
             });
@@ -791,7 +793,7 @@ impl Explorer {
     // ───────────────────────── Cells ─────────────────────────
 
     /// A Details row's cells after Name, in the header's order.
-    pub(super) fn detail_cells(&self, entry: &Entry) -> Vec<AnyElement> {
+    pub(super) fn detail_cells(&self, entry: &Entry, ix: usize, cx: &mut Context<Self>) -> Vec<AnyElement> {
         self.detail_columns()
             .map(|col| {
                 let width = self.col_width(col);
@@ -817,6 +819,7 @@ impl Explorer {
                             .into_any_element()
                     }
                     Col::Attributes => text_cell(col, width, entry.attributes_shown()),
+                    Col::Note => self.note_cell(entry, ix, width, cx),
                     Col::LinkTarget => self.link_target_cell(entry, width),
                     Col::Dimensions => text_cell(col, width, self.dimensions_text(entry)),
                     Col::Length => text_cell(col, width, self.length_text(entry)),
@@ -1041,13 +1044,13 @@ fn text_cell(col: Col, width: Pixels, text: impl Into<SharedString>) -> AnyEleme
 /// A cell that reads like the Size column's: numbers, at its right edge.
 fn number_cell(col: Col, width: Pixels, text: String) -> AnyElement {
     text_div(col, width, text)
-        .text_size(theme::fs_14())
+        .text_size(theme::fs_12())
         .text_right()
         .into_any_element()
 }
 
 /// [`text_cell`] before it is drawn, for a cell styled further.
-fn text_div(col: Col, width: Pixels, text: impl Into<SharedString>) -> gpui::Div {
+pub(super) fn text_div(col: Col, width: Pixels, text: impl Into<SharedString>) -> gpui::Div {
     div()
         .debug_selector(move || format!("cell-{}", col.key()))
         .w(width)
@@ -1065,12 +1068,33 @@ pub(super) fn text_width(
     size: Pixels,
     weight: gpui::FontWeight,
 ) -> Pixels {
+    measure_with_font(window, text, size, theme::ui_font_at(weight))
+}
+
+// Windows icon-title font on this PC: Microsoft YaHei UI, 9 pt = 12 DIPs.
+// Keep explicit choices in Appearance and leave other views unchanged.
+pub(crate) fn list_family() -> SharedString {
+    let current = theme::ui_font_at(gpui::FontWeight::NORMAL).family;
+    if cfg!(windows) && current == theme::default_ui_font() {
+        ".ArkeExplorerList".into()
+    } else {
+        current
+    }
+}
+
+pub(super) fn list_text_width(window: &Window, text: &str, size: Pixels, weight: gpui::FontWeight) -> Pixels {
+    let mut font = theme::ui_font_at(weight);
+    font.family = list_family();
+    measure_with_font(window, text, size, font)
+}
+
+fn measure_with_font(window: &Window, text: &str, size: Pixels, font: gpui::Font) -> Pixels {
     if text.is_empty() {
         return px(0.);
     }
     let run = gpui::TextRun {
         len: text.len(),
-        font: theme::ui_font_at(weight),
+        font,
         color: gpui::Hsla::default(),
         background_color: None,
         underline: None,

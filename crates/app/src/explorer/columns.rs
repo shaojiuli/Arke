@@ -720,7 +720,7 @@ impl Explorer {
                         theme::icon(),
                         self.measured.ui_scale,
                     ))
-                    .child(div().flex_1().min_w_0().truncate().child(decor.name_text()))
+                    .child(div().flex_1().min_w_0().truncate().map(|label| decor.name_label(label)))
                     .when(is_dir, |d| d.child(chevron()))
                     .when_some(shortcut, |d, place| {
                         d.drop_target(place.look(Look::Told(Rc::clone(&told))))

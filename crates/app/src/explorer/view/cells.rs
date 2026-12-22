@@ -171,7 +171,7 @@ pub(super) enum RenamePlace {
 pub(super) fn name_cell(
     entry: &Entry,
     rename: Option<(Entity<TextInput>, Option<NameError>)>,
-    shown: impl IntoElement,
+    decor: &super::decor::Decoration,
     place: RenamePlace,
     on_press: Option<NamePress>,
     box_h: Pixels,
@@ -250,7 +250,7 @@ pub(super) fn name_cell(
                     })
                     .min_w_0()
                     .truncate()
-                    .child(shown)
+                    .map(|label| decor.name_label(label))
                     .when_some(on_press, |d, press| {
                         d.on_mouse_down(MouseButton::Left, press)
                     }),

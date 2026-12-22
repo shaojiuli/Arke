@@ -36,6 +36,8 @@ mod conflict_dialog;
 mod conflicts;
 mod copying;
 mod details;
+pub(crate) use details::list_family;
+mod notes;
 mod dimensions;
 mod dnd;
 // The shared drop policy: every place that takes drops asks it (through `dnd.rs`).
@@ -1157,6 +1159,7 @@ pub(crate) struct Explorer {
     /// Parent window (HWND) for file operation dialogs.
     owner: Option<WindowRef>,
     pub(crate) renaming: Option<ops::Renaming>,
+    note_edit: Option<notes::Edit>,
     /// A rename sent and not finished yet, and whether the item was opened meanwhile
     /// (`ops.rs`).
     rename_in_flight: Option<ops::RenameInFlight>,
@@ -1580,6 +1583,7 @@ impl Explorer {
             media,
             owner: Self::owner_from(window),
             renaming: None,
+            note_edit: None,
             rename_in_flight: None,
             context_menu: menu::Menus::default(),
             archives: menu::Archives::new(),

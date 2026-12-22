@@ -35,7 +35,7 @@ use super::cells::{
     video_badge,
 };
 use super::decor::{Decoration, Marks};
-use super::name_text::NameText;
+
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::media::MediaKey;
@@ -264,6 +264,7 @@ impl Explorer {
             Col::Type => arke_core::format::type_label(entry),
             Col::Extension => shown_extension(entry).to_string(),
             Col::Attributes => entry.attributes_shown().to_owned(),
+            Col::Note => self.note_text(entry),
             Col::LinkTarget => self
                 .link_target_text(entry)
                 .map_or_default(|target| target.to_string()),
@@ -347,6 +348,11 @@ impl Explorer {
         // While a marquee drawn from this row's blank space is under way, the row drags nothing.
         Self::item_events_dragging(ix, place, self.row_drags(ix), cx)
             .debug_selector(move || format!("row-{ix}"))
+            .when(!self.columns_active() && !self.flow_active(), |row| {
+                row.font_family(super::super::details::list_family())
+                    .text_size(theme::fs_12())
+                    .font_weight(gpui::FontWeight::NORMAL)
+            })
             .group(group)
             .relative()
             .map(|d| match width {
@@ -510,7 +516,7 @@ impl Explorer {
             .child(name_cell(
                 entry,
                 rename_input,
-                decor.name_text(),
+                decor,
                 RenamePlace::Row,
                 Some(press),
                 rename_box_h(self.row_height()),
@@ -611,7 +617,7 @@ impl Explorer {
                             .child(self.name_column(ix, entry, rename_input, &decor, cx)),
                     )
                     .when(columns, |d| d.children(Self::column_row_tail(entry)))
-                    .when(cells, |d| d.children(self.detail_cells(entry)))
+                    .when(cells, |d| d.children(self.detail_cells(entry, ix, cx)))
                     .children(ime_anchor)
                     .into_any_element()
             })
@@ -876,14 +882,14 @@ impl Explorer {
         ix: usize,
         entry: &Entry,
         rename_input: Option<(Entity<TextInput>, Option<NameError>)>,
-        shown: NameText,
+        decor: &Decoration,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         match rename_input {
             Some(rename) => name_cell(
                 entry,
                 Some(rename),
-                SharedString::default(),
+                decor,
                 RenamePlace::Tile,
                 None,
                 theme::s_24(),
@@ -900,7 +906,7 @@ impl Explorer {
                 // rather than clipping the sides.
                 .text_ellipsis()
                 .text_size(theme::fs_12())
-                .child(shown)
+                .map(|label| decor.name_label(label))
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(move |this, _: &gpui::MouseDownEvent, _, _| {
@@ -1024,8 +1030,8 @@ impl Explorer {
                             .map(|(_, rename)| rename.clone());
                         let decor = self.decoration(k, entry, &marks);
                         let play = self.play_mark(entry, decor.picture(), tile);
-                        let shown = decor.name_text();
-                        let label = Self::tile_label(ix, entry, rename_input, shown, cx);
+
+                        let label = Self::tile_label(ix, entry, rename_input, &decor, cx);
                         let corner = self.corner_marks(ix, entry, &decor);
                         let check = self.tile_check(ix, is_selected, cx);
                         let drops = (self.drop_dir(ix), self.drop_program(ix, cx));
@@ -1628,7 +1634,7 @@ impl Explorer {
                                     })
                                     .min_w_0()
                                     .truncate()
-                                    .child(decor.name_text()),
+                                    .map(|label| decor.name_label(label)),
                             )
                             .children(hit.snippet.clone().map(|line| {
                                 div()

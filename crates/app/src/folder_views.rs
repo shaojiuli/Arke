@@ -392,10 +392,16 @@ impl FolderViews {
             if depth == 0 {
                 slot.used = now;
             }
+            // Notes visibility belongs to this directory only. Other columns still inherit.
+            let mut choice = slot.view.picked;
+            if depth != 0 && let Some(columns) = &mut choice.columns {
+                let note = crate::prefs::Col::Note;
+                columns.set_shown(note, note.shown());
+            }
             if let Some(resolved) = found.as_mut() {
-                resolved.picked.fill_from(&slot.view.picked);
+                resolved.picked.fill_from(&choice);
             } else {
-                let mut picked = slot.view.picked;
+                let mut picked = choice;
                 if depth != 0 {
                     // A folder above doesn't group this one (#478).
                     picked.group = None;
@@ -1075,6 +1081,27 @@ mod tests {
         let below = views.resolve(Path::new(r"C:\a\b\c")).unwrap();
         assert_eq!(below.view, child, "the view is still inherited");
         assert_eq!(below.picked.group, None);
+    }
+
+    #[test]
+    fn folder_notes_visibility_is_local() {
+        use crate::prefs::{Col, FolderColumns};
+        let mut views = FolderViews::default();
+        let mut parent = fv(ViewMode::Details, SortColumn::Name, true);
+        let mut cols = FolderColumns::from_keys(&[], &[], &[]);
+        cols.set_shown(Col::Note, true);
+        cols.set_shown(Col::Size, true);
+        parent.picked.columns = Some(cols);
+        views.insert(Path::new("parent"), parent);
+        views.insert(Path::new("parent/saved"), icons());
+        let text = serde_json::to_vec(&views.to_file()).unwrap();
+        let mut back = FolderViews::from_folders(parse(&text, Path::new("x")).unwrap(), 9);
+        for path in ["parent/new", "parent/saved"] {
+            let c = back.resolve(Path::new(path)).unwrap().picked.columns.unwrap();
+            assert!(!c.shown(Col::Note));
+            assert!(c.shown(Col::Size));
+        }
+        assert!(back.resolve(Path::new("parent")).unwrap().picked.columns.unwrap().shown(Col::Note));
     }
 
     /// Grouping, folder order and columns survive the file, are left out when not set, and one

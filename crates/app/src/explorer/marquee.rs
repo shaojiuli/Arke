@@ -243,7 +243,7 @@ impl Explorer {
             return true;
         };
         let text_w = |text: &str, size: Pixels| {
-            super::details::text_width(window, text, size, gpui::FontWeight::NORMAL)
+            super::details::list_text_width(window, text, size, gpui::FontWeight::NORMAL)
         };
         let mut start = cols.name;
         for col in self.detail_columns() {

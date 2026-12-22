@@ -328,6 +328,16 @@ fn whole_name(entry: &Entry) -> SharedString {
 }
 
 impl Decoration {
+    /// Only the name label, never adjacent metadata, badges or photo overlays.
+    pub(in crate::explorer) fn name_label(&self, label: gpui::Div) -> gpui::Div {
+        let label = if !self.hidden && !theme::is_dark() {
+            label.text_color(gpui::rgb(0x000000))
+        } else {
+            label
+        };
+        label.child(self.name_text())
+    }
+
     #[cfg(test)]
     fn drew(&self, mark: impl Into<String>) {
         drawn::mark(&self.item, mark);

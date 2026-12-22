@@ -386,7 +386,7 @@ impl Explorer {
                     .child(name_cell(
                         entry,
                         Some(rename),
-                        SharedString::default(),
+                        decor,
                         RenamePlace::Caption,
                         None,
                         theme::s_24(),
@@ -394,7 +394,7 @@ impl Explorer {
                     .into_any_element(),
             ),
             None if pictured => Some(hover_name(decor.name_on_picture(), &group)),
-            None => Some(tile_name(decor.name_text())),
+            None => Some(tile_name(decor)),
         };
         let play = (video && picture.is_some()).then(play_mark);
         let corner = self.corner_marks(ix, entry, decor);
@@ -802,7 +802,7 @@ fn hover_name(name: NameText, group: &SharedString) -> AnyElement {
 }
 
 /// A folder's or a document's name, under its icon.
-fn tile_name(name: NameText) -> AnyElement {
+fn tile_name(decor: &Decoration) -> AnyElement {
     div()
         .absolute()
         .left(theme::s_6())
@@ -812,7 +812,7 @@ fn tile_name(name: NameText) -> AnyElement {
         .line_clamp(2)
         .text_ellipsis()
         .text_size(theme::fs_12())
-        .child(name)
+        .map(|label| decor.name_label(label))
         .into_any_element()
 }
 

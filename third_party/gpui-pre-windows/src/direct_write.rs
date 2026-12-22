@@ -26,6 +26,7 @@ use gpui::*;
 
 #[derive(Debug)]
 struct FontInfo {
+    explorer_metrics: bool,
     font_family_h: HSTRING,
     font_face: IDWriteFontFace3,
     features: IDWriteTypography,
@@ -284,6 +285,7 @@ impl DirectWriteState {
             return font_id;
         }
         let own = FontInfo {
+            explorer_metrics: named.explorer_metrics,
             font_family_h: named.font_family_h.clone(),
             font_face: face.clone(),
             features: named.features.clone(),
@@ -413,7 +415,12 @@ impl DirectWriteState {
         system_ui_font_name: &SharedString,
     ) -> Option<FontInfo> {
         const SYSTEM_UI_FONT_NAME: &str = ".SystemUIFont";
-        let family = if family == SYSTEM_UI_FONT_NAME {
+        // Opt in only for the Windows Details view. Other UI and custom fonts keep natural metrics.
+        let explorer_metrics = family == ".ArkeExplorerList";
+        let explorer_family = SharedString::from("Microsoft YaHei UI");
+        let family = if explorer_metrics {
+            &explorer_family
+        } else if family == SYSTEM_UI_FONT_NAME {
             system_ui_font_name
         } else {
             gpui::font_name_with_fallbacks_shared(&family, &system_ui_font_name)
@@ -443,6 +450,7 @@ impl DirectWriteState {
                         .flatten()
                 });
                 let font_info = FontInfo {
+                    explorer_metrics,
                     font_family_h: font_family_h.clone(),
                     font_face,
                     features: direct_write_features,
@@ -565,12 +573,18 @@ impl DirectWriteState {
                     format.SetFontFallback(fallbacks)?;
                 }
 
-                let layout = components.factory.CreateTextLayout(
-                    text_wide,
-                    &format,
-                    f32::INFINITY,
-                    f32::INFINITY,
-                )?;
+                let natural = || components.factory.CreateTextLayout(
+                    text_wide, &format, f32::INFINITY, f32::INFINITY,
+                );
+                let layout = if font_info.explorer_metrics {
+                    let dpi = windows::Win32::UI::HiDpi::GetDpiForSystem();
+                    components.factory.CreateGdiCompatibleTextLayout(
+                        text_wide, &format, f32::INFINITY, f32::INFINITY,
+                        dpi.max(96) as f32 / 96.0, None, false,
+                    ).or_else(|_| natural())?
+                } else {
+                    natural()?
+                };
                 let current_text = &text[utf8_offset..(utf8_offset + first_run.len)];
                 utf8_offset += first_run.len;
                 let current_text_utf16_length = current_text.encode_utf16().count() as u32;
@@ -738,7 +752,12 @@ impl DirectWriteState {
         components: &DirectWriteComponents,
         params: &RenderGlyphParams,
     ) -> Result<IDWriteGlyphRunAnalysis> {
-        let (rendering_mode, grid_fit_mode) = self.rendering_mode(params)?;
+        let (rendering_mode, grid_fit_mode, measuring) = if self.fonts[params.font_id.0].explorer_metrics {
+            (DWRITE_RENDERING_MODE1_GDI_CLASSIC, DWRITE_GRID_FIT_MODE_ENABLED, DWRITE_MEASURING_MODE_GDI_CLASSIC)
+        } else {
+            let (mode, fit) = self.rendering_mode(params)?;
+            (mode, fit, DWRITE_MEASURING_MODE_NATURAL)
+        };
         let antialias_mode = if params.subpixel_rendering {
             DWRITE_TEXT_ANTIALIAS_MODE_CLEARTYPE
         } else {
@@ -749,7 +768,7 @@ impl DirectWriteState {
                 glyph_run,
                 None,
                 rendering_mode,
-                DWRITE_MEASURING_MODE_NATURAL,
+                measuring,
                 grid_fit_mode,
                 antialias_mode,
                 origin.X,
