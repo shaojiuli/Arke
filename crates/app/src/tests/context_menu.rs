@@ -862,3 +862,39 @@ fn the_lists_menus_show_a_key_only_on_the_rows_that_always_had_one(cx: &mut Test
         ]
     );
 }
+
+#[gpui::test]
+fn compact_file_menu_takes_less_vertical_space(cx: &mut TestAppContext) {
+    use crate::settings::{Density, SettingsStore};
+    use gpui::{px, size};
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\p");
+    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    cx.simulate_resize(size(px(900.), px(800.)));
+    let mut menu_height = |density| {
+        cx.update(|_, cx| {
+            SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.density = density, cx));
+        });
+        cx.run_until_parked();
+        right_click(&view, cx, Some(0));
+        cx.run_until_parked();
+        let bounds = view.update(cx, |v, _| {
+            v.context_menu
+                .open
+                .as_ref()
+                .unwrap()
+                .panel_for_test(0)
+                .0
+                .unwrap()
+        });
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        bounds.size.height
+    };
+    let standard = menu_height(Density::Standard);
+    let compact = menu_height(Density::Compact);
+    let comfortable = menu_height(Density::Comfortable);
+    assert!(compact < standard, "{compact:?} vs {standard:?}");
+    assert_eq!(standard, comfortable);
+}

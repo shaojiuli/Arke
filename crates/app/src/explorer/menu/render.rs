@@ -363,6 +363,8 @@ impl Explorer {
         max_h: Pixels,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
+        let compact = SettingsStore::global(cx).read(cx).settings.density
+            == crate::settings::Density::Compact;
         let entries = menu.level(level);
         if level == 0 && !menu.drawn.replace(true) {
             menu.mark("drawn for the first time");
@@ -389,7 +391,7 @@ impl Explorer {
                     });
                 });
             }
-            Self::pin_tip_strip(menu, cx)
+            Self::pin_tip_strip(menu, compact, cx)
         });
         let current = level == menu.open.len();
         let open_here = menu.open.get(level).copied();
@@ -401,7 +403,17 @@ impl Explorer {
                 let highlighted = (current && menu.highlighted == Some(ix))
                     || open_here == Some(ix)
                     || menu.runs_soon(entry);
-                Self::render_menu_row(menu, level, ix, entry, highlighted, marks, pinned, cx)
+                Self::render_menu_row(
+                    menu,
+                    level,
+                    ix,
+                    entry,
+                    highlighted,
+                    compact,
+                    marks,
+                    pinned,
+                    cx,
+                )
             })
             .collect();
         let mut footer = rows.split_off(footer_start(entries));
@@ -430,12 +442,13 @@ impl Explorer {
             .max_h(max_h)
             .flex()
             .flex_col()
-            .py(theme::s_4())
+            .py(if compact { theme::s_2() } else { theme::s_4() })
             .rounded(theme::r_12())
             .bg(theme::overlay())
             .shadow(theme::elev_menu())
             .ui_font()
             .text_size(theme::fs_14())
+            .when(compact, |d| d.font_family(crate::explorer::list_family()).text_size(theme::fs_12()))
             .text_color(theme::text())
             .relative()
             .child(
@@ -474,6 +487,7 @@ impl Explorer {
         level: usize,
         items: &[MenuItem],
         lit: Option<usize>,
+        compact: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         // Above the rows it stays where it is when some come in.
@@ -498,11 +512,11 @@ impl Explorer {
                     .a11y_menu_item(item.label.clone(), enabled, false, lit == Some(ix))
                     .flex_1()
                     .px(action_room())
-                    .py(theme::s_6())
+                    .py(if compact { theme::s_2() } else { theme::s_6() })
                     .flex()
                     .flex_col()
                     .items_center()
-                    .gap(theme::s_4())
+                    .gap(if compact { theme::s_2() } else { theme::s_4() })
                     .rounded(theme::r_8())
                     .text_size(theme::fs_12())
                     .when(enabled, |d| {
@@ -582,14 +596,14 @@ impl Explorer {
 
     /// The strip at the top of a menu with the items expanded, the first time: what the pins do,
     /// and a button to put it away.
-    fn pin_tip_strip(menu: &ContextMenu, cx: &mut Context<Self>) -> AnyElement {
+    fn pin_tip_strip(menu: &ContextMenu, compact: bool, cx: &mut Context<Self>) -> AnyElement {
         div()
             .id("menu-pin-tip")
             .debug_selector(|| "menu-pin-tip".to_owned())
             .mx(theme::s_4())
             .mb(theme::s_4())
             .px(theme::s_8())
-            .py(theme::s_6())
+            .py(if compact { theme::s_2() } else { theme::s_6() })
             .flex()
             .items_center()
             .gap(theme::s_8())
@@ -716,6 +730,7 @@ impl Explorer {
         ix: usize,
         entry: &MenuEntry,
         highlighted: bool,
+        compact: bool,
         marks: bool,
         pinned: &[String],
         cx: &mut Context<Self>,
@@ -726,6 +741,7 @@ impl Explorer {
                 level,
                 items,
                 highlighted.then_some(menu.action),
+                compact,
                 cx,
             );
         }
@@ -749,7 +765,7 @@ impl Explorer {
                 .id(("menu-line", level * LEVEL_STRIDE + ix))
                 .role(gpui::Role::Splitter)
                 .h(px(1.))
-                .my(theme::s_4())
+                .my(if compact { theme::s_2() } else { theme::s_4() })
                 .mx(theme::s_8())
                 .bg(theme::line())
                 .into_any_element();
@@ -795,7 +811,7 @@ impl Explorer {
             .when_some(shortcut, gpui::StatefulInteractiveElement::aria_keyshortcuts)
             .group(group)
             .relative()
-            .h(theme::h_ctl_sm() + theme::s_4())
+            .h(if compact { theme::scaled_px(22.) } else { theme::h_ctl_sm() + theme::s_4() })
             .mx(theme::s_4())
             .px(theme::s_8())
             .flex()
