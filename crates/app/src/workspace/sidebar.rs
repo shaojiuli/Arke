@@ -40,6 +40,12 @@ use crate::theme;
 use favorites::FavoriteRename;
 use tree::Tree;
 
+fn navigation_font() -> gpui::Font {
+    let mut font = theme::ui_font_at(gpui::FontWeight::NORMAL);
+    font.family = crate::explorer::list_family();
+    font
+}
+
 #[cfg(test)]
 use super::tabdrag::PlaceRow;
 #[cfg(test)]
@@ -1142,6 +1148,8 @@ impl Sidebar {
     /// takes clicks from the first frame.
     fn render_full_sidebar(&self, window: &Window, cx: &mut Context<Self>) -> Div {
         let body = div()
+            .font_family(crate::explorer::list_family())
+            .text_size(theme::fs_12())
             .flex_1()
             .min_h_0()
             .w_full()

@@ -489,7 +489,7 @@ impl super::sidebar::Sidebar {
             .a11y(gpui::Role::Link, t!("settings.title"))
             .relative()
             .flex_none()
-            .h(theme::h_row_side())
+            .h(theme::navigation_row_height())
             // The places and tabs' left edge, so its icon and text line up with theirs (#686).
             .ml(theme::s_12())
             .mr(theme::s_8())

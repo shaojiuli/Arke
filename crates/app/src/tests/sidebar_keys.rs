@@ -897,8 +897,7 @@ fn shift_alt_arrows_move_a_favorite_in_the_sidebar(cx: &mut TestAppContext) {
     assert_eq!(cursor(&ws, cx).as_deref(), Some(r"tree-1-C:\work"));
 }
 
-/// The sidebar's rows follow the density like the file list (#438): compact rows in compact
-/// density, the standard height otherwise (comfortable keeps it, as before).
+/// Navigation rows match the file list. Sidebar tabs keep their separate density.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn sidebar_rows_follow_the_density(cx: &mut TestAppContext) {
@@ -918,7 +917,7 @@ fn sidebar_rows_follow_the_density(cx: &mut TestAppContext) {
         refresh(cx);
         let tree = cx.debug_bounds("sidebar work").expect("work in the tree");
         let tab = cx.debug_bounds("tab-0").expect("the tab in the sidebar");
-        assert_eq!(tree.size.height, gpui::px(side), "{density:?}: tree row");
+        assert_eq!(tree.size.height, gpui::px(list), "{density:?}: tree row");
         assert_eq!(tab.size.height, gpui::px(side), "{density:?}: tab row");
         assert_eq!(crate::theme::h_row_side(), gpui::px(side), "{density:?}");
         assert_eq!(

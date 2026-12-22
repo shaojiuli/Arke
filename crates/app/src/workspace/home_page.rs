@@ -68,7 +68,7 @@ impl super::sidebar::Sidebar {
         } else {
             theme::h_ctx()
         };
-        let lead = ((beside - theme::h_row_side()) / 2.).max(px(0.));
+        let lead = ((beside - theme::navigation_row_height()) / 2.).max(px(0.));
         let row = div()
             .id("open-home")
             .debug_selector(|| "open-home".to_owned())
@@ -80,7 +80,7 @@ impl super::sidebar::Sidebar {
             })
             .relative()
             .flex_none()
-            .h(theme::h_row_side())
+            .h(theme::navigation_row_height())
             // Among the places it is one of their rows, inside their padding.
             .when(!in_list, |d| {
                 d.mt(lead)

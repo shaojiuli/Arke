@@ -1105,7 +1105,7 @@ fn section_headings_have_an_icon_and_follow_the_density(cx: &mut TestAppContext)
     for density in [Density::Compact, Density::Standard, Density::Comfortable] {
         change(cx, move |st| st.density = density);
         refresh(cx);
-        let row = crate::theme::h_row_side();
+        let row = crate::theme::navigation_row_height();
         for id in headings {
             let heading = bounds(cx, id);
             assert_eq!(heading.size.height, row, "{density:?}: {id} is a row tall");

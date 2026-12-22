@@ -349,7 +349,7 @@ impl Sidebar {
     fn cut_off_tip(&self, label: &str, indent: Pixels, cx: &App) -> Option<SharedString> {
         let room = self.places_width() - indent - row_chrome();
         cx.text_system()
-            .line_wrapper(theme::ui_font_at(gpui::FontWeight::NORMAL), theme::fs_14())
+            .line_wrapper(super::navigation_font(), theme::fs_12())
             .should_truncate_line(label, room, "", gpui::TruncateFrom::End)
             .map(|_| SharedString::from(label.to_owned()))
     }
@@ -534,9 +534,9 @@ impl Sidebar {
                 .when(!leaf, |d| d.aria_expanded(expanded))
                 .relative()
                 .h(if space.is_some() {
-                    theme::h_row_side() + drive_row_extra()
+                    theme::navigation_row_height() + drive_row_extra()
                 } else {
-                    theme::h_row_side()
+                    theme::navigation_row_height()
                 })
                 .flex()
                 .flex_none()
@@ -752,7 +752,7 @@ impl Sidebar {
             .debug_selector(|| format!("sidebar {label}"))
             .aria_level(0)
             .relative()
-            .h(theme::h_row_side())
+            .h(theme::navigation_row_height())
             .flex()
             .flex_none()
             .items_center()
@@ -1275,7 +1275,7 @@ fn map_drive_button(cx: &mut Context<Sidebar>) -> impl IntoElement + use<> {
 fn loading_row(indent: Pixels) -> AnyElement {
     div()
         .flex_none()
-        .h(theme::h_row_side())
+        .h(theme::navigation_row_height())
         .flex()
         .items_center()
         .pl(indent)

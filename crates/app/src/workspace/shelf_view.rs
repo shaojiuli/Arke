@@ -234,7 +234,7 @@ impl Sidebar {
                 mark(d, Mark::Item(crate::layout::Item::Shelf))
             })
             .relative()
-            .h(theme::h_row_side())
+            .h(theme::navigation_row_height())
             .flex()
             .flex_none()
             .items_center()
@@ -282,7 +282,7 @@ impl Sidebar {
                     // while the shelf is closed.
                     .children(trail.map(|glyph| {
                         div()
-                            .h(theme::h_row_side())
+                            .h(theme::navigation_row_height())
                             .ml(theme::s_4())
                             .flex()
                             .flex_none()
@@ -346,7 +346,7 @@ impl Sidebar {
         if held.is_empty() {
             rows.push(
                 div()
-                    .h(theme::h_row_side())
+                    .h(theme::navigation_row_height())
                     .flex()
                     .flex_none()
                     .items_center()
@@ -417,7 +417,7 @@ impl Sidebar {
                 crate::a11y::item_label(name, &[folder.as_str(), state.as_str()])
             })
             .group(group.clone())
-            .h(theme::h_row_side())
+            .h(theme::navigation_row_height())
             .flex()
             .flex_none()
             .items_center()

@@ -90,7 +90,7 @@ impl Render for PinPreview {
         let label_w = {
             let run = gpui::TextRun {
                 len: pin.label.len(),
-                font: theme::ui_font_at(gpui::FontWeight::NORMAL),
+                font: super::navigation_font(),
                 color: gpui::Hsla::default(),
                 background_color: None,
                 underline: None,
@@ -98,15 +98,15 @@ impl Render for PinPreview {
             };
             window
                 .text_system()
-                .shape_line(pin.label.clone(), theme::fs_14(), &[run], None)
+                .shape_line(pin.label.clone(), theme::fs_12(), &[run], None)
                 .width
         };
         let row_w = (theme::s_8() * 2. + theme::icon() + theme::s_8() + label_w).min(px(280.));
-        let row_h = theme::h_row_side();
+        let row_h = theme::navigation_row_height();
         let (row_x, row_y) = if pin.from_tile {
             (
                 self.grab.x - theme::s_16(),
-                self.grab.y - theme::h_row_side() / 2.,
+                self.grab.y - theme::navigation_row_height() / 2.,
             )
         } else {
             (px(0.), px(0.))
@@ -179,7 +179,8 @@ impl Render for PinPreview {
             .flex()
             .items_center()
             .gap(theme::s_8())
-            .text_size(theme::fs_14())
+            .font_family(crate::explorer::list_family())
+            .text_size(theme::fs_12())
             .debug_selector(|| "pin-chip".to_owned())
             .child(crate::assets::place_visual(
                 &pin.path,

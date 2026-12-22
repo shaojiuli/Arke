@@ -60,7 +60,7 @@ fn scrolling_over(
     let top = scroll.bounds().top() - offset;
     let edge = scroll.bounds().bottom() - offset;
     // Only rows: the tiles are one item, which would fade whole with a sliver of it cut off.
-    let tallest = theme::h_row_side() * 1.6;
+    let tallest = theme::navigation_row_height() * 1.6;
     let items = items.into_iter().enumerate().map(|(ix, item)| {
         let row = scroll.bounds_for_item(ix);
         let cut = row.filter(|b| b.size.height <= tallest).and_then(|b| {
@@ -200,7 +200,7 @@ fn hidden_section_row(item: Item) -> AnyElement {
     mark(div(), Mark::Item(item))
         .debug_selector(move || format!("hidden-section-{key}"))
         .flex_none()
-        .h(theme::h_row_side())
+        .h(theme::navigation_row_height())
         .mx(theme::s_8())
         .px(theme::s_8())
         .flex()
@@ -434,7 +434,7 @@ impl Sidebar {
             .items_center()
             // Fixed, so the pin zone taking its place doesn't move the tabs; a row tall in every
             // density, like the other headings.
-            .h(theme::h_row_side())
+            .h(theme::navigation_row_height())
             .rounded(theme::r_8())
             .child(super::super::tabmove::area_recorder(
                 layout,
@@ -573,7 +573,7 @@ impl Sidebar {
             .id("sidebar-places")
             .flex()
             .flex_col()
-            .gap(theme::s_2());
+            .gap(px(0.));
         // The line between the places and the tabs dragged (now, or before): the places take
         // at most that height, as far as the tabs' three rows leave room.
         let split = (!horizontal).then(|| self.places_split(cx)).flatten();
@@ -598,7 +598,7 @@ impl Sidebar {
                 // them (#453), and it goes back down as they grow. Style only, one layout pass.
                 .when_some(split, gpui::Styled::max_h)
                 // At least two rows stay visible, so it's clear this part scrolls too.
-                .min_h(theme::h_row_side() * 2.),
+                .min_h(theme::navigation_row_height() * 2.),
         )
         .relative()
         .when(scrolled, |d| d.child(scroll_shadow()))
@@ -778,7 +778,7 @@ impl Sidebar {
                     .id("sidebar-places-below")
                     .flex()
                     .flex_col()
-                    .gap(theme::s_2()),
+                    .gap(px(0.)),
                 below_items,
                 &self.places_below_scroll,
                 div()
@@ -786,7 +786,7 @@ impl Sidebar {
                     .flex_initial()
                     // Under tabs whose height was dragged, these give way first.
                     .when(lead && split.is_some(), |d| d.flex_shrink(TABS_GIVE_WAY))
-                    .min_h(theme::h_row_side() * 2.),
+                    .min_h(theme::navigation_row_height() * 2.),
             )
             .relative()
             .children(crate::explorer::edge_scroller(

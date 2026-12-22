@@ -90,7 +90,7 @@ impl Sidebar {
                 // Where it lands, drawn like the block that showed the list takes it.
                 // A row's height with its border, so the rows under it don't move when it opens.
                 d.debug_selector(|| "pin-row-gap".to_owned())
-                    .h(theme::h_row_side())
+                    .h(theme::navigation_row_height())
                     .overflow_hidden()
                     .mx(theme::s_4())
                     .border_1()
@@ -144,7 +144,7 @@ impl Sidebar {
             .debug_selector(|| "pin-list-drop".to_owned())
             // A row's height, as the gap it turns into: not squeezed by the list.
             .flex_none()
-            .h(theme::h_row_side())
+            .h(theme::navigation_row_height())
             .mx(theme::s_4())
             .flex()
             .items_center()
@@ -531,7 +531,7 @@ impl Sidebar {
                     crate::layout::marks::Mark::Item(crate::layout::Item::RecycleBin),
                 )
             })
-            .h(theme::h_row_side())
+            .h(theme::navigation_row_height())
             .flex()
             .flex_none()
             .items_center()

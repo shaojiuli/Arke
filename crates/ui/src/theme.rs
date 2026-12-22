@@ -236,6 +236,15 @@ pub fn h_row_side() -> Pixels {
     by_room(24., 32., 32.)
 }
 
+/// Navigation rows follow the main list density, independent of the tab strip.
+pub fn navigation_row_height() -> Pixels {
+    match ROOM.load(Ordering::Relaxed) {
+        0 => h_row_compact(),
+        2 => h_row_comfortable(),
+        _ => h_row(),
+    }
+}
+
 /// The strip between two sidebar sections, a hairline across its middle: a little more room
 /// between the groups as the density opens up.
 pub fn side_rule_h() -> Pixels {

@@ -85,6 +85,8 @@ impl Sidebar {
                 this.toggle_section(section, cx);
             })
             .group(id)
+            .h(theme::navigation_row_height())
+            .overflow_hidden()
             // Where the layout editor finds the section (`layout/marks.rs`).
             .map(|d| crate::layout::marks::mark(d, Mark::Item(Item::of_section(section))))
             .relative()
@@ -104,7 +106,7 @@ impl Sidebar {
                     .child(section_label(id, section_icon(section), title))
                     .child(
                         div()
-                            .h(theme::h_row_side())
+                            .h(theme::navigation_row_height())
                             .ml(-theme::s_4())
                             .flex()
                             .flex_none()
@@ -173,7 +175,7 @@ pub(super) fn section_label(
     let text: SharedString = text.into();
     div()
         .flex_none()
-        .h(theme::h_row_side())
+        .h(theme::navigation_row_height())
         .flex()
         .items_center()
         .gap(theme::s_8())
@@ -182,7 +184,7 @@ pub(super) fn section_label(
         // headings rather than captions; the weight alone sets them apart from the items. The
         // icon is plain and muted, so it marks the group without competing with the colored
         // place icons of the rows.
-        .text_size(theme::fs_14())
+        .text_size(theme::fs_12())
         .font_weight(theme::FW_STRONG)
         .text_color(theme::text())
         .child(
