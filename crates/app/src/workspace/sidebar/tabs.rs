@@ -536,6 +536,10 @@ impl Sidebar {
                 row_h
             })
             .when(tab.pinned, |d| d.text_size(theme::fs_13()))
+            .when(horizontal && theme::compact_density(), |d| {
+                d.font_family(crate::explorer::list_family())
+                    .text_size(theme::fs_12())
+            })
             .flex()
             .flex_none()
             .items_center()

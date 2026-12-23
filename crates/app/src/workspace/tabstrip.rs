@@ -356,9 +356,16 @@ impl Workspace {
         let text = if title.is_empty() {
             Pixels::ZERO
         } else {
+            let mut font = theme::ui_font_at(gpui::FontWeight::NORMAL);
+            let size = if theme::compact_density() {
+                font.family = crate::explorer::list_family();
+                theme::fs_12()
+            } else {
+                theme::fs_13()
+            };
             let run = gpui::TextRun {
                 len: title.len(),
-                font: theme::ui_font_at(gpui::FontWeight::NORMAL),
+                font,
                 color: gpui::Hsla::default(),
                 background_color: None,
                 underline: None,
@@ -367,7 +374,7 @@ impl Workspace {
             // Pinned tabs are drawn in the smaller size (`TabRow` in `render_tab`).
             window
                 .text_system()
-                .shape_line(title, theme::fs_13(), &[run], None)
+                .shape_line(title, size, &[run], None)
                 .width
         };
         // As `render_tab` lays a tab out: the padding, the icon, the title between gaps, the pin.
@@ -435,7 +442,7 @@ impl Workspace {
 /// maximized: the room above the tabs in the title row, which is the window's drag area otherwise
 /// (`title_bar.rs`). A tab on top is `h_row` tall, centered in the row.
 pub(super) fn top_edge_reach() -> Pixels {
-    ((theme::h_bar() - theme::h_row()) / 2.).max(Pixels::ZERO)
+    ((theme::h_title_tabs() - theme::h_row()) / 2.).max(Pixels::ZERO)
 }
 
 /// The tab whose column (its left and right, in the order of the tabs) holds `x`. A tab with no

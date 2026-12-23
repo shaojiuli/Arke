@@ -260,6 +260,20 @@ scaled!(h_ctl_xs, 24.);
 scaled!(h_ctl_md, 30.);
 // Frame top bar.
 scaled!(h_bar, 48.);
+
+/// Whether the current UI density is compact.
+pub fn compact_density() -> bool {
+    ROOM.load(Ordering::Relaxed) == 0
+}
+
+/// Combined title and tab row. Leave room for a split tab and the caption buttons.
+pub fn h_title_tabs() -> Pixels {
+    if compact_density() {
+        h_row() + s_8()
+    } else {
+        h_bar()
+    }
+}
 // Context bar.
 scaled!(h_ctx, 44.);
 // Column header row.

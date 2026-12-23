@@ -794,3 +794,24 @@ fn pinned_tab_names(cx: &mut TestAppContext, strip: TabStripPlace) {
         );
     }
 }
+
+#[gpui::test]
+fn compact_title_tabs_keep_controls_inside_the_shorter_row(cx: &mut TestAppContext) {
+    use crate::settings::{Density, SettingsStore};
+    let (_ws, _view, cx) = open_in_title(cx, 1500., NavPlace::SidebarTop);
+    for density in [Density::Compact, Density::Standard, Density::Comfortable] {
+        cx.update(|_, cx| {
+            SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.density = density, cx));
+        });
+        settle(cx);
+        let title = bounds(cx, "title-row");
+        let tab = bounds(cx, "tab-0");
+        let expected = if density == Density::Compact {
+            theme::scaled_px(40.)
+        } else {
+            theme::h_bar()
+        };
+        assert_eq!(title.size.height, expected);
+        assert!(tab.top() >= title.top() && tab.bottom() <= title.bottom());
+    }
+}
