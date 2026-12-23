@@ -807,7 +807,8 @@ fn compact_title_tabs_keep_controls_inside_the_shorter_row(cx: &mut TestAppConte
         let title = bounds(cx, "title-row");
         let tab = bounds(cx, "tab-0");
         let expected = if density == Density::Compact {
-            theme::scaled_px(40.)
+            assert_eq!(tab.size.height, theme::scaled_px(26.));
+            theme::scaled_px(36.)
         } else {
             theme::h_bar()
         };

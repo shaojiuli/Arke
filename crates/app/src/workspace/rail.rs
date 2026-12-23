@@ -539,7 +539,7 @@ impl Sidebar {
         Some(
             marks::mark(div(), Mark::SidebarTop)
                 .w(theme::sidebar_full_width())
-                .h(theme::h_bar())
+                .h(Workspace::title_height(cx))
                 .flex_none()
                 .flex()
                 .items_center()
@@ -741,7 +741,7 @@ impl Sidebar {
             .when(marks::on() || !toggle_hidden, |d| {
                 d.child(
                     div()
-                        .h(theme::h_bar())
+                        .h(Workspace::title_height(cx))
                         .flex_none()
                         .flex()
                         .items_center()

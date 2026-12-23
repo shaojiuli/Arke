@@ -513,9 +513,9 @@ impl Sidebar {
         // titles keep it (#533). The title doesn't move, its end is cut sooner.
         let floating_close = horizontal && !tab.pinned;
         let close_shown = floating_close && strip_close;
-        // Sidebar tabs follow the density like the other sidebar rows (#438); the top strip's
-        // tabs fill its bar and keep their height.
-        let row_h = if horizontal {
+        let row_h = if Workspace::tabs_in_title(cx) {
+            theme::h_title_tab()
+        } else if horizontal {
             theme::h_row()
         } else {
             theme::h_row_side()

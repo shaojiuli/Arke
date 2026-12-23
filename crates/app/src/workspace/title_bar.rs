@@ -38,15 +38,22 @@ impl Workspace {
         Self::horizontal_tabs(cx) && !Self::tabs_in_title(cx)
     }
 
+    /// The navigation buttons and the title row share a center line.
+    pub(super) fn title_height(cx: &App) -> gpui::Pixels {
+        if Self::tabs_in_title(cx) {
+            theme::h_title_tabs()
+        } else {
+            theme::h_bar()
+        }
+    }
+
     /// How tall the rows above the panes (or the page) are: the title row, and the tab strip's
     /// own row under it.
     pub(super) fn top_rows_height(cx: &App) -> gpui::Pixels {
-        if Self::tabs_in_title(cx) {
-            theme::h_title_tabs()
-        } else if Self::strip_own_row(cx) {
+        if Self::strip_own_row(cx) {
             theme::h_bar() * 2.
         } else {
-            theme::h_bar()
+            Self::title_height(cx)
         }
     }
 

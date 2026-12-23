@@ -450,7 +450,7 @@ impl Workspace {
                 .w(theme::sidebar_width())
                 .flex_none()
                 .h_full()
-                .child(drag_area("sidebar-gap", cx).w_full().h(theme::h_bar()))
+                .child(drag_area("sidebar-gap", cx).w_full().h(Self::title_height(cx)))
                 .into_any_element()
         } else {
             left.into_any_element()

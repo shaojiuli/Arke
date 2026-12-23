@@ -266,10 +266,19 @@ pub fn compact_density() -> bool {
     ROOM.load(Ordering::Relaxed) == 0
 }
 
+/// Height of a single tab in the combined title row.
+pub fn h_title_tab() -> Pixels {
+    if compact_density() {
+        h_ctl_sm()
+    } else {
+        h_row()
+    }
+}
+
 /// Combined title and tab row. Leave room for a split tab and the caption buttons.
 pub fn h_title_tabs() -> Pixels {
     if compact_density() {
-        h_row() + s_8()
+        h_ctl() + s_4()
     } else {
         h_bar()
     }

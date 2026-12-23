@@ -440,9 +440,9 @@ impl Workspace {
 
 /// How far the strip's tabs are stretched up to the screen's top edge when the window is
 /// maximized: the room above the tabs in the title row, which is the window's drag area otherwise
-/// (`title_bar.rs`). A tab on top is `h_row` tall, centered in the row.
+/// (`title_bar.rs`). A tab on top is `h_title_tab` tall, centered in the row.
 pub(super) fn top_edge_reach() -> Pixels {
-    ((theme::h_title_tabs() - theme::h_row()) / 2.).max(Pixels::ZERO)
+    ((theme::h_title_tabs() - theme::h_title_tab()) / 2.).max(Pixels::ZERO)
 }
 
 /// The tab whose column (its left and right, in the order of the tabs) holds `x`. A tab with no
@@ -505,7 +505,7 @@ mod tests {
     fn the_tabs_reach_up_through_the_room_above_them() {
         let reach = top_edge_reach();
         assert!(reach > Pixels::ZERO, "the row is taller than a tab");
-        assert!(reach * 2. + theme::h_row() <= theme::h_bar() + px(0.5));
+        assert!(reach * 2. + theme::h_title_tab() <= theme::h_title_tabs() + px(0.5));
     }
 
     #[test]
