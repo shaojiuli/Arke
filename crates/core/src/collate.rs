@@ -31,7 +31,7 @@ pub fn available() -> bool {
 /// The sort key for `name`. A name Windows can't make a key for (which a valid name shouldn't
 /// be) gets one that sorts after every real key, in natural order among themselves, so the order
 /// stays total.
-pub(crate) fn key(name: &str) -> Arc<[u8]> {
+pub fn key(name: &str) -> Arc<[u8]> {
     imp::key(name).unwrap_or_else(|| {
         let mut out = vec![0xFF, 0xFF];
         out.extend_from_slice(name.to_lowercase().as_bytes());

@@ -994,13 +994,14 @@ pub(crate) fn claim_cold_start(started_at: Instant) -> bool {
 }
 
 /// A sort running in the background: (folder, content version, sort, folder size version, system
-/// type name version, picture size version, length version) it was started with.
+/// type name version, picture size version, length version, notes version) it was started with.
 type SortJob = (
     Gen,
     u64,
     SortSpec,
     Option<u64>,
     Option<u32>,
+    Option<u64>,
     Option<u64>,
     Option<u64>,
 );
@@ -1023,6 +1024,8 @@ struct Resort {
     pixels: Option<(Gen, u64, u64)>,
     /// The same for the lengths of the Length column.
     lengths: Option<(Gen, u64, u64)>,
+    notes: Option<(Gen, u64, u64)>,
+    note_folder: Option<PathBuf>,
 }
 
 /// What the pane row decided on this frame that others act on (#474).

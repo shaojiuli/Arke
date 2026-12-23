@@ -433,7 +433,11 @@ impl Explorer {
 
     /// How the folder shown is grouped (#402, #478).
     pub(crate) fn group_choice(&self) -> Grouping {
-        self.folder_view.grouping(self.display.group)
+        let mut grouping = self.folder_view.grouping(self.display.group);
+        if self.notes_first() {
+            grouping.on = false;
+        }
+        grouping
     }
 
     /// The user picked how to group the folder shown: show it and remember it for the folder.
@@ -441,6 +445,7 @@ impl Explorer {
         if grouping == self.group_choice() {
             return;
         }
+        self.resort.note_folder = None;
         self.folder_view.picked.group = Some(grouping);
         self.folder_view.own.group = Some(grouping);
         // Other groups: none of them is collapsed yet.

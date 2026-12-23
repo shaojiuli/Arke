@@ -58,6 +58,23 @@ fn save(path: &Path, key: PathBuf, value: &str) -> io::Result<Notes> {
     tmp.persist(path).map_err(|e| e.error)?;
     Ok(data)
 }
+thread_local! { static REVISION: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
+
+pub(super) fn revision() -> u64 {
+    REVISION.get()
+}
+
+pub(super) fn snapshot(dir: &Path) -> std::collections::HashMap<String, String> {
+    CACHE.with_borrow_mut(|cache| {
+        cache
+            .get_or_insert_with(|| file().and_then(|p| load(&p)).unwrap_or_default())
+            .iter()
+            .filter(|(key, _)| key.parent() == Some(dir))
+            .filter_map(|(key, text)| Some((key.file_name()?.to_str()?.to_owned(), text.clone())))
+            .collect()
+    })
+}
+
 fn lookup(key: &Path) -> String {
     CACHE.with_borrow_mut(|cache| {
         cache
@@ -74,6 +91,36 @@ pub(super) struct Edit {
     _subscriptions: [Subscription; 2],
 }
 impl Explorer {
+    pub(super) fn notes_first(&self) -> bool {
+        self.resort.note_folder.is_some()
+            && self.resort.note_folder.as_deref() == self.current_path()
+    }
+
+    pub(super) fn toggle_notes_first(&mut self, cx: &mut Context<Self>) {
+        self.resort.note_folder = if self.notes_first() {
+            None
+        } else {
+            self.current_path().map(Path::to_path_buf)
+        };
+        self.ensure_sorted(cx);
+        cx.notify();
+    }
+
+    #[cfg(test)]
+    pub(crate) fn seed_notes(&self, values: &[(&str, &str)], cx: &mut Context<Self>) {
+        let dir = self.current_path().unwrap();
+        CACHE.with_borrow_mut(|c| {
+            *c = Some(
+                values
+                    .iter()
+                    .map(|(name, text)| (dir.join(name), text.to_string()))
+                    .collect(),
+            )
+        });
+        REVISION.set(REVISION.get() + 1);
+        cx.notify();
+    }
+
     fn note_key(&self, entry: &Entry) -> Option<PathBuf> {
         if !entry.is_dir_like() {
             return None;
@@ -165,7 +212,13 @@ impl Explorer {
         let text = edit.input.read(cx).text().to_owned();
         if commit && text != lookup(&edit.key) {
             match file().and_then(|p| save(&p, edit.key.clone(), &text)) {
-                Ok(notes) => CACHE.with_borrow_mut(|c| *c = Some(notes)),
+                Ok(notes) => {
+                    CACHE.with_borrow_mut(|c| *c = Some(notes));
+                    REVISION.set(REVISION.get().wrapping_add(1));
+                    if self.notes_first() {
+                        self.ensure_sorted(cx);
+                    }
+                }
                 Err(e) => {
                     self.error = Some(format!("备注保存失败：{e}"));
                     self.note_edit = Some(edit);

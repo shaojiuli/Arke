@@ -28,27 +28,46 @@ const INLINE_SORT_MAX: usize = 1_000;
 /// counts (by name) for a Dimensions sort and lengths in milliseconds (by name) for a Length sort.
 #[derive(Default)]
 struct SortExtras {
+    notes: Option<std::collections::HashMap<String, String>>,
     dir_sizes: Option<Arc<std::collections::HashMap<Arc<str>, u64>>>,
     pixels: Option<std::collections::HashMap<Arc<str>, u64>>,
     lengths: Option<std::collections::HashMap<Arc<str>, u64>>,
 }
 
-/// The versions of what a sort used: folder sizes, system type names, picture sizes, lengths
+/// The versions of what a sort used: notes, folder sizes, system type names, picture sizes, lengths
 /// (`None` where unused).
-type SortRevs = (Option<u64>, Option<u32>, Option<u64>, Option<u64>);
+type SortRevs = (
+    Option<u64>,
+    Option<u64>,
+    Option<u32>,
+    Option<u64>,
+    Option<u64>,
+);
 
 /// Returns a sorted copy. When sorting by size, `extras` supplies folder sizes; by Dimensions,
 /// pixel counts; by Length, lengths.
 fn sort_entries(entries: &[Entry], spec: SortSpec, extras: &SortExtras) -> Vec<Entry> {
-    if extras.dir_sizes.is_none() && extras.pixels.is_none() && extras.lengths.is_none() {
-        return resort(entries, spec);
+    let mut rows =
+        if extras.dir_sizes.is_none() && extras.pixels.is_none() && extras.lengths.is_none() {
+            resort(entries, spec)
+        } else {
+            spec.sorted_with_extras(
+                entries,
+                extras.dir_sizes.as_deref(),
+                extras.pixels.as_ref(),
+                extras.lengths.as_ref(),
+            )
+        };
+    // Stable overlay: equal and missing notes keep the folder's original order.
+    if let Some(notes) = &extras.notes {
+        rows.sort_by_cached_key(|entry| {
+            let note = notes
+                .get(&*entry.name)
+                .filter(|s| entry.is_dir_like() && !s.trim().is_empty());
+            note.map(|s| arke_core::collate::key(s.trim())).ok_or(())
+        });
     }
-    spec.sorted_with_extras(
-        entries,
-        extras.dir_sizes.as_deref(),
-        extras.pixels.as_ref(),
-        extras.lengths.as_ref(),
-    )
+    rows
 }
 
 /// [`Explorer::list_sort`] for a list sorted by `sort` and grouped by `grouping` in `view_mode`.
@@ -134,6 +153,7 @@ impl Explorer {
 
     /// Shows the list in `sort` without recording it anywhere (defaults, remembered views).
     pub(super) fn apply_sort(&mut self, sort: SortSpec, cx: &mut Context<Self>) {
+        self.resort.note_folder = None;
         self.sort = sort;
         self.tree_resort();
         self.levels_resort();
@@ -179,6 +199,8 @@ impl Explorer {
             .then(|| self.reads.sort_revision(model.generation, model.version))
             .flatten();
         let have_lengths = sorted_by(self.resort.lengths);
+        let want_notes = self.notes_first().then(super::notes::revision);
+        let have_notes = sorted_by(self.resort.notes);
         let list_sort = self.list_sort();
         let key = (
             model.generation,
@@ -188,6 +210,7 @@ impl Explorer {
             want_type,
             want_pixels,
             want_lengths,
+            want_notes,
         );
         // Column and direction already match; only folder sizes (or type names, or picture sizes,
         // or lengths) are out of date.
@@ -196,6 +219,7 @@ impl Explorer {
             && have == want
             && have_pixels == want_pixels
             && have_lengths == want_lengths
+            && have_notes == want_notes
             && self.resort.type_names == want_type)
             || self.resort.inflight == Some(key)
         {
@@ -207,6 +231,7 @@ impl Explorer {
             .sizes
             .is_some_and(|o| (o.0, o.1) != (model.generation, model.version));
         if only_sizes
+            && have_notes == want_notes
             && self.sort.uses(SortColumn::Size)
             && !listing_changed
             && self.folder_sizes.computing()
@@ -220,11 +245,12 @@ impl Explorer {
         }
         let spec = list_sort;
         let extras = SortExtras {
+            notes: want_notes.and_then(|_| self.current_path().map(super::notes::snapshot)),
             dir_sizes: want.map(|_| self.folder_sizes.snapshot()),
             pixels: want_pixels.map(|_| self.reads.pixel_counts()),
             lengths: want_lengths.map(|_| self.reads.millis()),
         };
-        let revs = (want, want_type, want_pixels, want_lengths);
+        let revs = (want_notes, want, want_type, want_pixels, want_lengths);
         let (generation, version) = (model.generation, model.version);
         if only_sizes && model.entries.len() <= INLINE_SORT_MAX {
             // Small lists sort inline (under 1 ms) so a refresh doesn't briefly show name order.
@@ -244,6 +270,7 @@ impl Explorer {
                 if let Some(model) = this.model.as_ref()
                     && model.generation == generation
                     && model.version == version
+                    && this.notes_first().then(super::notes::revision) == want_notes
                     && this.list_sort() == spec
                 {
                     this.apply_sorted(sorted, spec, revs, cx);
@@ -265,13 +292,14 @@ impl Explorer {
         &mut self,
         sorted: Vec<Entry>,
         spec: SortSpec,
-        (sizes_rev, type_rev, pixels_rev, lengths_rev): SortRevs,
+        (notes_rev, sizes_rev, type_rev, pixels_rev, lengths_rev): SortRevs,
         cx: &mut Context<Self>,
     ) {
         let Some(model) = self.model.as_mut() else {
             return;
         };
         model.replace_sorted(Arc::new(sorted), spec);
+        self.resort.notes = notes_rev.map(|rev| (model.generation, model.version, rev));
         self.resort.type_names = type_rev;
         self.resort.sizes = sizes_rev.map(|rev| (model.generation, model.version, rev));
         self.resort.pixels = pixels_rev.map(|rev| (model.generation, model.version, rev));

@@ -435,9 +435,13 @@ impl Explorer {
     fn header_cell(&self, col: Col, cx: &mut Context<Self>) -> AnyElement {
         // Not a place to sort by where the folder can't be (a server has no created time).
         let sort_column = col.sort_column().filter(|c| self.sort_offered(*c));
-        let key = sort_column.and_then(|c| self.sort.key_of(c));
+        let key = if self.notes_first() {
+            (col == Col::Note).then_some((0, true))
+        } else {
+            sort_column.and_then(|c| self.sort.key_of(c))
+        };
         let primary = key.is_some_and(|(ix, _)| ix == 0);
-        let several = self.sort.key_count() > 1;
+        let several = !self.notes_first() && self.sort.key_count() > 1;
         // Sort direction: small arrow from the same icon set (up for ascending), and the key's
         // place when sorting by more than one column.
         let arrow = key.map(|(_, ascending)| {
@@ -474,6 +478,16 @@ impl Explorer {
             .child(div().min_w_0().truncate().child(label.clone()))
             .children(arrow)
             .children(place)
+            .when(col == Col::Note, |d| {
+                d.cursor_pointer()
+                    .hover(|s| s.text_color(theme::text()))
+                    .tooltip_below(if self.notes_first() {
+                        "恢复原排序".to_owned()
+                    } else {
+                        "有备注的排在前面，按备注升序排列".to_owned()
+                    })
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_notes_first(cx)))
+            })
             .when_some(sort_column, |d, column| {
                 d.cursor_pointer()
                     .hover(|s| s.text_color(theme::text()))

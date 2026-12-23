@@ -1252,10 +1252,12 @@ fn folder_notes_edit_in_details(cx: &mut TestAppContext) {
     let (view, cx) = setup(cx, fs, Arc::default(), r"C:\notes");
     wait_until(cx, &view, "load", loaded(r"C:\notes"));
     change_settings(cx, |st| st.show_note = true);
-    let read = |cx: &mut VisualTestContext| view.update(cx, |v, _| {
-        let entries = v.view().unwrap();
-        v.note_text(&entries[0])
-    });
+    let read = |cx: &mut VisualTestContext| {
+        view.update(cx, |v, _| {
+            let entries = v.view().unwrap();
+            v.note_text(&entries[0])
+        })
+    };
     click_drawn(cx, "folder-note-cell");
     cx.simulate_input("中文备注");
     cx.simulate_keystrokes("enter");
@@ -1273,4 +1275,35 @@ fn folder_notes_edit_in_details(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("ctrl-a backspace enter");
     cx.run_until_parked();
     assert_eq!(read(cx), "");
+}
+
+#[gpui::test]
+fn folder_notes_header_restores_prior_order(cx: &mut TestAppContext) {
+    let path = r"C:\notes";
+    let fs = FakeFs::new();
+    fs.insert_dir(
+        path,
+        vec![dir("a"), dir("b"), dir("c"), dir("d"), file("file", 9)],
+    );
+    let (view, cx) = setup(cx, fs, Arc::default(), path);
+    wait_until(cx, &view, "load", loaded(path));
+    app_wide_columns(cx);
+    change_settings(cx, |st| st.show_note = true);
+    view.update(cx, |v, cx| {
+        v.seed_notes(&[("a", "Zeta"), ("b", "Alpha"), ("d", "Alpha")], cx)
+    });
+    cx.run_until_parked();
+    click_header(&view, cx, Col::Name, Modifiers::none());
+    wait_until(cx, &view, "descending", |v| {
+        names(v).iter().position(|s| s == "d") < names(v).iter().position(|s| s == "b")
+    });
+    let before = view.update(cx, |v, _| (names(v), v.sort));
+    click_header(&view, cx, Col::Note, Modifiers::none());
+    wait_until(cx, &view, "notes first", |v| {
+        names(v).starts_with(&["d".into(), "b".into(), "a".into()])
+    });
+    click_header(&view, cx, Col::Note, Modifiers::none());
+    wait_until(cx, &view, "original order", |v| {
+        names(v) == before.0 && v.sort == before.1
+    });
 }

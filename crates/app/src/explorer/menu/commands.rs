@@ -327,6 +327,9 @@ impl Explorer {
             // The folder's own columns while it remembers its view (#1020); otherwise the
             // app-wide ones, the same switches as Settings.
             C::ToggleColumn(col) => {
+                if col == crate::prefs::Col::Note && self.notes_first() {
+                    self.toggle_notes_first(cx);
+                }
                 if let Some(columns) = self.own_columns_mut() {
                     columns.set_shown(col, !columns.shown(col));
                     self.remember_columns(cx);
